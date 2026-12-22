@@ -5,7 +5,7 @@ import { modSource } from "../../core/src/mod/source.ts";
 import type { Bundle } from "../../core/src/bundle.ts";
 import type { InstalledMods } from "../../core/src/mod/installed.ts";
 import type { KnownMod } from "../../core/src/mod/proxy.ts";
-import { availableUpdates, catalogChoices, catalogReleases, compatibleManifest, compatibleReleases, filterMods, isInstalledRelease, isLegacyMod, isUntrustedItem, marketplaceSelection, needsReplacement, mergeRepositories, modSelectionKey, modVariantKey, replacedOwner, repositoryOptions, sourceLabel, spdxLicenseUrl, versionOptions, type ListedMod } from "../src/lib/mod-catalog.ts";
+import { bundledForPlatform, availableUpdates, catalogChoices, catalogReleases, compatibleManifest, compatibleReleases, filterMods, isInstalledRelease, isLegacyMod, isUntrustedItem, marketplaceSelection, needsReplacement, mergeRepositories, modSelectionKey, modVariantKey, replacedOwner, repositoryOptions, sourceLabel, spdxLicenseUrl, versionOptions, type ListedMod } from "../src/lib/mod-catalog.ts";
 import { changeAction, platformAction, reviewWarnings } from "../src/lib/mod-review.ts";
 import { loadModDetails, type ModDetailsTarget } from "../src/lib/mod-details.ts";
 import { highlightJson } from "../src/lib/json-highlight.ts";
@@ -380,4 +380,13 @@ test("untrusted marketplace releases are listed after the rest whatever the sort
   assert.deepEqual(mods.map(isUntrustedItem), [true, false, false, false], "a local checkout is the user's own, not untrusted");
   assert.deepEqual(filterMods(mods, "", "all", "all", "name", "all", "all", () => false).map((item) => item.mod.id),
     ["alpha", "beta", "delta", "gamma"], "a card showing its local checkout is not grouped as untrusted");
+});
+
+test("a G3-only bundle leaves N3 on the marketplace while alpha mods still count for their model", () => {
+  const g3 = { manifest: manifest("sounds", "1.0.0") };
+  const n3 = { manifest: manifest("sounds", "1.0.0", { platforms: { zv300: "1.0.900" }, maturity: "alpha" }) };
+  const core = { manifest: { ...g3.manifest, id: "core.menu" } };
+  assert.deepEqual(bundledForPlatform([core, g3], "zv300"), []);
+  assert.deepEqual(bundledForPlatform([core, g3, n3], "zv300"), [n3]);
+  assert.deepEqual(bundledForPlatform([core, g3, n3], "zv902"), [g3]);
 });

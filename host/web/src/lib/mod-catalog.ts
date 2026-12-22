@@ -1,10 +1,14 @@
-import { authorNames, modMaturity, supportsFirmware, type Manifest, type ModMaturity } from "#core/mod/manifest.ts";
+import { isCore, supportsPlatform, authorNames, modMaturity, supportsFirmware, type Manifest, type ModMaturity } from "#core/mod/manifest.ts";
 import { device, platformName } from "#core/contract.ts";
 import { compareModCounts, type KnownMod } from "#core/mod/proxy.ts";
 import { modSource, type ModSource } from "#core/mod/source.ts";
 import type { InstalledMod } from "#core/mod/installed.ts";
 import { isTrusted, matchesTrust, TRUST_POLICY, type ModTrust, type TrustRole } from "#core/mod/trust.ts";
 import { gt, prerelease, rcompare, satisfies, valid } from "semver";
+
+export function bundledForPlatform<T extends { manifest: Manifest }>(mods: readonly T[], platform: string): T[] {
+  return mods.filter(({ manifest }) => !isCore(manifest.id) && supportsPlatform(manifest, platform));
+}
 
 export type ListedMod =
   | { kind: "local"; mod: { id: string; directory: string; manifest?: Manifest } }

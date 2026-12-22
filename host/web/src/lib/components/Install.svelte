@@ -5,23 +5,22 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { app, localModIds } from "#web/app.svelte.ts";
-  import { isAlpha, isCore, modMaturity, requiredIds, supportsFirmware, supportsPlatform, type Manifest } from "#core/mod/manifest.ts";
+  import { isAlpha, isCore, modMaturity, requiredIds, supportsFirmware, type Manifest } from "#core/mod/manifest.ts";
   import { installsEnforcing } from "#core/selinux.ts";
   import { targetPlatform } from "#core/contract.ts";
   import { IS_DEV, PREVIEW_PR, SOURCE } from "#web/site.ts";
   import Icon from "./Icon.svelte";
   import { modIcon } from "#web/mod-icons.ts";
+  import { bundledForPlatform } from "#web/mod-catalog.ts";
   import MarketplaceInstall from "./MarketplaceInstall.svelte";
   import ExperimentalWarning from "./ExperimentalWarning.svelte";
 
   const preview = SOURCE === "preview";
 
   const platform = $derived(app.fw?.platform ?? targetPlatform());
-  const mods = $derived(
-    (app.bundle?.meta.mods ?? []).filter((m) =>
-      !isCore(m.manifest.id) && supportsPlatform(m.manifest, platform)
-      && (app.devMode || PREVIEW_PR !== undefined || !isAlpha(m.manifest))),
-  );
+  const bundled = $derived(bundledForPlatform(app.bundle?.meta.mods ?? [], platform));
+  const mods = $derived(bundled.filter((m) =>
+    app.devMode || PREVIEW_PR !== undefined || !isAlpha(m.manifest)));
   let chosen = $state<string[]>(app.selection());
   /** What the chosen mods require (the install adds it whatever its box says): id → the name of a mod that needs it */
   const required = $derived.by(() => {
@@ -50,7 +49,7 @@
 </script>
 
 {#if localModIds.length || app.status?.mods?.some((mod) => mod.kind !== "core") ||
-    (app.bundle && !app.bundle.meta.mods.some((mod) => !isCore(mod.manifest.id)))}
+    (app.bundle && !bundled.length)}
   <MarketplaceInstall />
 {:else}
 <div class="stack">
